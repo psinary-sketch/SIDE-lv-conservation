@@ -210,7 +210,7 @@ theorem exists_norm_completedHurwitzZetaEven₀_le_exp_half (a : UnitAddCircle) 
       (fun t : ℝ => t ^ (w.re - 1) * ‖(hurwitzEvenFEPair a).f_modif t‖) (Ioi 0) := fun w => by
     have h : MeasureTheory.IntegrableOn
         (fun t : ℝ => ‖(t : ℂ) ^ (w - 1) • (hurwitzEvenFEPair a).f_modif t‖) (Ioi 0) :=
-      (((hurwitzEvenFEPair a).toStrongFEPair.hasMellin w).1).norm
+      (((hurwitzEvenFEPair a).isStrongFEPair_toStrongFEPair.hasMellin w).1).norm
     refine MeasureTheory.IntegrableOn.congr_fun h (fun t ht => ?_) measurableSet_Ioi
     rw [Set.mem_Ioi] at ht
     rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.sub_re, Complex.one_re]
@@ -499,7 +499,7 @@ theorem norm_f_oddPair (a : UnitAddCircle) (t : ℝ) :
 theorem norm_completedHurwitzZetaOdd_le (a : UnitAddCircle) (s : ℂ) :
     ‖completedHurwitzZetaOdd a s‖
       ≤ (∫ t in Ioi (0 : ℝ), t ^ (((s + 1) / 2).re - 1) * |oddKernel a t|) / 2 := by
-  rw [completedHurwitzZetaOdd, StrongFEPair.Λ_eq, norm_div, show ‖(2 : ℂ)‖ = 2 by norm_num]
+  rw [completedHurwitzZetaOdd, (isStrong_hurwitzOddFEPair a).Λ_eq, norm_div, show ‖(2 : ℂ)‖ = 2 by norm_num]
   gcongr
   rw [mellin]
   refine (norm_integral_le_integral_norm _).trans_eq ?_
@@ -572,7 +572,7 @@ theorem exists_norm_completedHurwitzZetaOdd_le_exp_half (a : UnitAddCircle) :
       (fun t : ℝ => t ^ (w.re - 1) * |oddKernel a t|) (Ioi 0) := fun w => by
     have h : MeasureTheory.IntegrableOn
         (fun t : ℝ => ‖(t : ℂ) ^ (w - 1) • (hurwitzOddFEPair a).f t‖) (Ioi 0) :=
-      (((hurwitzOddFEPair a).hasMellin w).1).norm
+      (((isStrong_hurwitzOddFEPair a).hasMellin w).1).norm
     refine MeasureTheory.IntegrableOn.congr_fun h (fun t ht => ?_) measurableSet_Ioi
     rw [Set.mem_Ioi] at ht
     rw [norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.sub_re, Complex.one_re,
