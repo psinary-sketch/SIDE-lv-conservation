@@ -6,6 +6,9 @@
 # From b694 ((R304)(3), in (R302)(3)(a)'s form): where the ref carries CircuitClosure.lean (at the root, imported by no module), a closure step
 # imports each module of the target -- the target's root module where one stands, else every .lean module under the target's directory -- above
 # that file's text and runs it; its out/closure.jsonl.gz -- one record per programme constant -- joins the artifact.
+# From b774 ((R384)(8), (P)(a)): the named terminals are read from print_targets.txt at the kernel's root, one "<module> <full name>" per
+# line; each module's names are printed from a scratch file of its own that imports that module alone (out/prints/), so one module's stop
+# leaves the others' prints; the names alone are copied to out/print_targets.txt. No workflow edit is needed to print a new theorem.
 name: build-module
 
 on:
@@ -74,22 +77,40 @@ jobs:
           awk -F'avail_mb=' '/avail_mb=/ {split($2,a," "); if (min=="" || a[1]+0<min) min=a[1]+0} END {print "LOW " min}' out/mem.log >> out/mem.log
           exit 0
 
-      - name: Axioms of the named terminals
+      - name: Axioms of the named terminals, read from print_targets.txt, each module from a scratch file of its own
         if: always()
         run: |
-          cat > out/Axioms.lean <<'EOF'
-          import SIDELvConservation.T3_StepNineBridge
-          #print axioms SIDELvConservation.T3.ZeroLoc
-          #print axioms SIDELvConservation.T3.PerClassExcludes
-          #print axioms SIDELvConservation.T3.CombinationsExclude
-          #print axioms SIDELvConservation.T3.T3a_zeroLoc_is_function_of_Phi
-          #print axioms SIDELvConservation.T3.T3b_joint_witness_gives_combinations_exclude
-          #print axioms SIDELvConservation.T3.T3_perClass_to_combinations
-          #print axioms SIDELvConservation.T3.T3prime_shared_witness
-          #print axioms SIDELvConservation.T3.T3doubleprime_general_commutation_fails
-          EOF
+          mkdir -p out/prints
+          python3 - <<'PY'
+          import io, re
+          ok = re.compile(r"^[\w.']+$")
+          mods, order, names, refused = {}, [], [], []
+          for line in io.open('print_targets.txt', encoding='utf-8').read().replace('\r', '').split('\n'):
+              f = line.split()
+              if not f or f[0].startswith('#'):
+                  continue
+              if len(f) != 2 or not ok.match(f[0]) or not ok.match(f[1]):
+                  refused.append(line)
+                  continue
+              if f[0] not in mods:
+                  mods[f[0]] = []
+                  order.append(f[0])
+              mods[f[0]].append(f[1])
+              names.append(f[1])
+          io.open('out/print_targets.txt', 'w', encoding='utf-8').write(''.join(n + '\n' for n in names))
+          io.open('out/axioms_refused.txt', 'w', encoding='utf-8').write(''.join(r + '\n' for r in refused))
+          with io.open('out/prints/table.txt', 'w', encoding='utf-8') as t:
+              for m in order:
+                  t.write(m + ' ' + ' '.join(mods[m]) + '\n')
+                  io.open('out/prints/%s.lean' % m.replace('.', '_'), 'w', encoding='utf-8').write(
+                      'import %s\n' % m + ''.join('#print axioms %s\n' % n for n in mods[m]))
+          PY
+          : > out/axioms.txt
           if [ "$(cat out/build_exit.txt)" = "0" ] && ! grep -q '^STOP ' out/mem.log; then
-            lake env lean out/Axioms.lean > out/axioms.txt 2>&1 || true
+            while read -r mod names; do
+              f="out/prints/$(printf '%s' "$mod" | tr '.' '_').lean"
+              lake env lean "$f" >> out/axioms.txt 2>&1 || true
+            done < out/prints/table.txt
           else
             echo "NOT RUN: the build did not complete under the hold" > out/axioms.txt
           fi
