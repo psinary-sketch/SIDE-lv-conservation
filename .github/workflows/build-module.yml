@@ -9,6 +9,8 @@
 # From b774 ((R384)(8), (P)(a)): the named terminals are read from print_targets.txt at the kernel's root, one "<module> <full name>" per
 # line; each module's names are printed from a scratch file of its own that imports that module alone (out/prints/), so one module's stop
 # leaves the others' prints; the names alone are copied to out/print_targets.txt. No workflow edit is needed to print a new theorem.
+# From b774 ((R384)(6)): each .lean file at the root outside the target, but lakefile.lean and CircuitClosure.lean (the closure step's), is
+# compiled by lake env lean after the build, its exit code in out/rootfiles.txt and its output in out/root_<file>.log.
 name: build-module
 
 on:
@@ -135,6 +137,23 @@ jobs:
           else
             echo "NOT RUN: the build did not complete under the hold" > out/closure_log.txt
           fi
+
+      - name: Root files outside the target, each compiled by lake env lean
+        if: always()
+        run: |
+          set +e
+          : > out/rootfiles.txt
+          if [ "$(cat out/build_exit.txt)" = "0" ] && ! grep -q '^STOP ' out/mem.log; then
+            for f in *.lean; do
+              case "$f" in lakefile.lean|CircuitClosure.lean) continue ;; esac
+              lake env lean "$f" > "out/root_$f.log" 2>&1
+              rc=$?
+              echo "$f exit $rc" >> out/rootfiles.txt
+            done
+          else
+            echo "NOT RUN: the build did not complete under the hold" > out/rootfiles.txt
+          fi
+          exit 0
 
       - name: Upload the run's artifact
         if: always()
