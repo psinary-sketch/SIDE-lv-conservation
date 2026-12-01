@@ -178,5 +178,31 @@ theorem T3doubleprime_general_commutation_fails :
   -- hEval : (0 : ℂ) = 1
   exact zero_ne_one hEval
 
+/-- **The one step of `T3_perClass_to_combinations` that is not free, as a named premise**
+(b774, (R384)(5)(e), W-ORD-T3-GENERAL-STATEMENT): any two couplings of the family are satisfied
+by one integrand only, so the per-class witnesses coincide and the `∀∃ ⟹ ∃∀` commutation costs
+nothing. The countermodel of `T3doubleprime_general_commutation_fails` violates it: its two
+couplings are satisfied by `f1` and `f2`, which differ at `t = -1`. -/
+def WitnessesCoincide (𝒞 : Set Coupling) : Prop :=
+  ∀ C₁ ∈ 𝒞, ∀ C₂ ∈ 𝒞, ∀ Φ₁ Φ₂ : ℝ → ℂ, C₁ Φ₁ → C₂ Φ₂ → Φ₁ = Φ₂
+
+/-- **T3 on its named premise.** For a nonempty family whose witnesses coincide
+(`WitnessesCoincide`), per-class exclusion at `s` gives combined exclusion at `s`, at every `s`:
+the witness of one class is the joint witness (`T3b_joint_witness_gives_combinations_exclude`). -/
+theorem T3_perClass_to_combinations_of_witnessesCoincide
+    (𝒞 : Set Coupling) (s : ℂ) (hne : 𝒞.Nonempty) (hW : WitnessesCoincide 𝒞) :
+    T3_perClass_to_combinations 𝒞 s := by
+  show (∀ C ∈ 𝒞, PerClassExcludes C s) → CombinationsExclude 𝒞 s
+  intro hPer
+  have hW' : ∀ C₁ ∈ 𝒞, ∀ C₂ ∈ 𝒞, ∀ Φ₁ Φ₂ : ℝ → ℂ, C₁ Φ₁ → C₂ Φ₂ → Φ₁ = Φ₂ := hW
+  obtain ⟨C₀, hC₀⟩ := hne
+  have h0 : ∃ Φ : ℝ → ℂ, C₀ Φ ∧ mellin Φ (s / 2) ≠ 0 := hPer C₀ hC₀
+  obtain ⟨Φ₀, hCΦ₀, hM⟩ := h0
+  refine T3b_joint_witness_gives_combinations_exclude 𝒞 s Φ₀ (fun C hC => ?_) hM
+  have hC' : ∃ Φ : ℝ → ℂ, C Φ ∧ mellin Φ (s / 2) ≠ 0 := hPer C hC
+  obtain ⟨Φ, hCΦ, _⟩ := hC'
+  rw [hW' C₀ hC₀ C hC Φ₀ Φ hCΦ₀ hCΦ]
+  exact hCΦ
+
 end T3
 end SIDELvConservation
