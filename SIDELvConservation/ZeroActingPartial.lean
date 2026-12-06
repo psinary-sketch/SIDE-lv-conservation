@@ -123,5 +123,36 @@ theorem residue_irreducible
    certifiedPartialInhabitant T lam_A lam_Z lam low tail hdecomp hV hEF hTail,
    fun _ P => zeroActingPairing_to_RH inequalityToPositivity liCriterion P⟩
 
+/-! ## Row 13 (b783, ruling (R393)(4)(b)) — the second premise of the three facts, from the decomposition. Two statements
+added beneath `residue_irreducible`; no statement above is edited. With `hdecomp`, the channel inequality `−λ_A n ≤ λ_Z n` is
+`0 ≤ λ n`, so `inequalityToPositivity` is a theorem at every decomposed stream. -/
+
+/-- **The channel inequality gives positivity under the decomposition.** If `lam n = lam_A n + lam_Z n` for every `n`,
+then `Register4_channelInequality lam_A lam_Z → Register4_positivity lam`: the premise `inequalityToPositivity` of
+`residue_irreducible`, discharged. -/
+theorem channelInequality_to_positivity_of_decomp {lam_A lam_Z lam : ℕ → ℝ}
+    (hdecomp : ∀ n, lam n = lam_A n + lam_Z n) :
+    Register4_channelInequality lam_A lam_Z → Register4_positivity lam := by
+  intro h n hn
+  have h1 := h n hn
+  rw [hdecomp n]
+  linarith
+
+/-- **The three facts, restated without `inequalityToPositivity`.** `residue_irreducible` with its premise
+`inequalityToPositivity` supplied by `channelInequality_to_positivity_of_decomp` from the decomposition. It rests on
+NontrivialZeroExistsInStrip, the three finite-range premises, the decomposition and `liCriterion`. That neither clause alone
+yields RH is the reading, not compiled here. -/
+theorem residue_irreducible_of_decomp
+    {lam_A lam_Z lam : ℕ → ℝ} {low : Finset NontrivialZero} {tail : ℕ → ℝ} {T : ℝ}
+    (hZero : NontrivialZeroExistsInStrip)
+    (hdecomp : ∀ n, lam n = lam_A n + lam_Z n)
+    (hV : VerifiedZerosTo T) (hEF : ExplicitFormulaDecomp lam low tail T)
+    (hTail : TailBoundPremise low tail T)
+    (liCriterion : Register4_positivity lam → RiemannHypothesis) :
+    (¬ RealizesXiZeros certifiedInputSpectrum)
+    ∧ PartialChannelInequality lam_A lam_Z (N₀ T)
+    ∧ (∀ ledger : ℕ → ℝ, ZeroActingPairing lam_A lam_Z ledger → RiemannHypothesis) :=
+  residue_irreducible hZero hdecomp hV hEF hTail (channelInequality_to_positivity_of_decomp hdecomp) liCriterion
+
 end RegisterPentagon
 end SIDELvConservation
