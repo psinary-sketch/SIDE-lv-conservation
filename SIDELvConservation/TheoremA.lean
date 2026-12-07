@@ -903,6 +903,7 @@ lemma blocks_le (mult : NontrivialZero → ℕ) (hC : ZeroCountBound mult) {T : 
         linarith
     _ = 9 / 10 * Real.log T / T ^ 3 := by ring
 
+set_option maxHeartbeats 800000 in
 /-- **Step 6, the window**: with `Y = T² + 1`, `(43/48)(N(2Y) − N(Y))/(4Y² + 1) ≥ (1/26) log T/T²`. -/
 lemma count_window_ge (mult : NontrivialZero → ℕ) (hC : ZeroCountBound mult) {T : ℝ}
     (hT : 14 ≤ T) :
@@ -987,7 +988,7 @@ lemma count_window_ge (mult : NontrivialZero → ℕ) (hC : ZeroCountBound mult)
     have := mul_le_mul_of_nonneg_left hlY5 hYpos.le
     linarith
   have hD9 : 9 / 100 * (Y * Real.log Y) ≤ zeroCount mult (2 * Y) - zeroCount mult Y := by
-    nlinarith [hD1, hD2, hD3, hY1, hY2]
+    linarith [hD1, hD2, hD3, hY1, hlY5]
   have hden : 0 < 4 * Y ^ 2 + 1 := by positivity
   rw [div_le_div_iff₀ (pow_pos hT0 2) hden]
   have p1 : 9 / 100 * (Y * Real.log Y) * T ^ 2
@@ -998,11 +999,13 @@ lemma count_window_ge (mult : NontrivialZero → ℕ) (hC : ZeroCountBound mult)
     exact mul_le_mul_of_nonneg_right this (sq_nonneg T)
   have p3 : Real.log T * (Y * Y) ≤ Real.log T * (Y * (197 / 196 * T ^ 2)) :=
     mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hYT' hYpos.le) hL0
-  have hYT2 : 38612 ≤ Y * T ^ 2 := by nlinarith
+  have hYT2 : 38612 ≤ Y * T ^ 2 := by
+    have := mul_le_mul hY197 hT2 (by norm_num) hYpos.le
+    linarith
   have p4 : Real.log T * 38612 ≤ Real.log T * (Y * T ^ 2) :=
     mul_le_mul_of_nonneg_left hYT2 hL0
   have p5 : 0 ≤ Real.log T * (Y * T ^ 2) := mul_nonneg hL0 (by positivity)
-  nlinarith [p1, p2, p3, p4, p5]
+  linarith [p1, p2, p3, p4, p5]
 
 /-! ## VIII. The window inequality and Theorem A -/
 
