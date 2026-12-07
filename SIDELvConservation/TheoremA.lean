@@ -956,7 +956,7 @@ lemma count_window_ge (mult : NontrivialZero → ℕ) (hC : ZeroCountBound mult)
     linarith
   have hl2 := Real.log_two_gt_d9
   have hl2' := Real.log_two_lt_d9
-  have hλ5 : 5 ≤ Real.log Y := by linarith
+  have hlY5 : 5 ≤ Real.log Y := by linarith
   have hk : Real.log Y - 1467 / 1000 ≤ Real.log Y + Real.log 2 - Real.log Real.pi - 1 := by
     first
       | linarith
@@ -978,13 +978,13 @@ lemma count_window_ge (mult : NontrivialZero → ℕ) (hC : ZeroCountBound mult)
       ≤ Y / (2 * Real.pi) * (Real.log Y - 1467 / 1000) := by
     rw [div_mul_eq_mul_div]
     exact div_le_div_of_nonneg_left hm0 (by positivity) hpi2
-  have hλa : 7066 / 10000 * Real.log Y ≤ Real.log Y - 1467 / 1000 := by linarith
+  have hlYa : 7066 / 10000 * Real.log Y ≤ Real.log Y - 1467 / 1000 := by linarith
   have hD3 : Y * (7066 / 10000 * Real.log Y) ≤ Y * (Real.log Y - 1467 / 1000) :=
-    mul_le_mul_of_nonneg_left hλa hYpos.le
-  have hλ0 : 0 ≤ Real.log Y := by linarith
-  have hY1 : 197 * Real.log Y ≤ Y * Real.log Y := mul_le_mul_of_nonneg_right hY197 hλ0
+    mul_le_mul_of_nonneg_left hlYa hYpos.le
+  have hlY0 : 0 ≤ Real.log Y := by linarith
+  have hY1 : 197 * Real.log Y ≤ Y * Real.log Y := mul_le_mul_of_nonneg_right hY197 hlY0
   have hY2 : 5 * Y ≤ Y * Real.log Y := by
-    have := mul_le_mul_of_nonneg_left hλ5 hYpos.le
+    have := mul_le_mul_of_nonneg_left hlY5 hYpos.le
     linarith
   have hD9 : 9 / 100 * (Y * Real.log Y) ≤ zeroCount mult (2 * Y) - zeroCount mult Y := by
     nlinarith [hD1, hD2, hD3, hY1, hY2]
@@ -1150,8 +1150,10 @@ theorem theoremA : TheoremAStatement := by
   have hδ : 0 < 43 / 48 * (zeroCount mult (2 * (T ^ 2 + 1)) - zeroCount mult (T ^ 2 + 1))
         / (4 * (T ^ 2 + 1) ^ 2 + 1) - (98 / 195) ^ 2 * 2 * (9 / 10 * Real.log T / T ^ 3) := by
     have h1 := mul_pos hu hk
+    have e9 : 9 / 10 * Real.log T / T ^ 3 = 9 / 10 * (Real.log T / T ^ 3) := by ring
+    rw [e9]
     rw [e] at hA
-    nlinarith [h1, hA]
+    linarith [h1, hA]
   refine lt_of_lt_of_le (mul_pos hn2 hδ) (ge_of_tendsto hlim ?_)
   rw [Filter.eventually_atTop]
   refine ⟨2 * (T ^ 2 + 1) + 1, fun X hX => ?_⟩
@@ -1175,9 +1177,13 @@ theorem theoremA : TheoremAStatement := by
   have hc0 : (0 : ℝ) ≤ (98 / 195) ^ 2 * (n : ℝ) ^ 2 * 2 := by positivity
   have hS := le_trans hsub (le_trans hblk hB)
   have hmul := mul_le_mul_of_nonneg_left hS hc0
+  have hcos' : 43 / 96 * (n : ℝ) ^ 2 / (4 * (T ^ 2 + 1) ^ 2 + 1)
+        * (2 * (zeroCount mult (2 * (T ^ 2 + 1)) - zeroCount mult (T ^ 2 + 1)))
+      = (n : ℝ) ^ 2 * (43 / 48 * (zeroCount mult (2 * (T ^ 2 + 1)) - zeroCount mult (T ^ 2 + 1))
+        / (4 * (T ^ 2 + 1) ^ 2 + 1)) := by ring
   show _ ≤ liPartial mult n X
   unfold liPartial
-  nlinarith [h3, hcos, hcosh, hmul]
+  linarith [h3, hcos, hcosh, hmul, hcos']
 
 end TheoremA
 end SIDELvConservation
