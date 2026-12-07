@@ -405,7 +405,9 @@ lemma step4_term (z : NontrivialZero) (n : ℕ) (hγ : 14 ≤ |z.1.im|)
       mul_le_mul hn hl (abs_nonneg _) (by positivity)
     have h2 : z.1.im ^ 2 * (98 / 195 / z.1.im ^ 2) = 98 / 195 := by
       have hne : z.1.im ^ 2 ≠ 0 := (by linarith : (0 : ℝ) < z.1.im ^ 2).ne'
+      have hne1 : z.1.im ≠ 0 := fun h => hne (by rw [h]; norm_num)
       first
+        | (rw [mul_div_left_comm, div_self hne, mul_one])
         | (field_simp; ring)
         | field_simp
     linarith
