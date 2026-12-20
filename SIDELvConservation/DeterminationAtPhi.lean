@@ -193,7 +193,7 @@ theorem C4_C5_growth (Φ : ℝ → ℂ) (h5 : C5_input Φ) (F : ℂ → ℂ)
   set ℓ1 := ∑' n : ℤ, Real.exp (-Real.pi * μ n * 1) with hℓ1_def
   have hℓ1 : 0 ≤ ℓ1 := tsum_nonneg (fun n => (Real.exp_pos _).le)
   refine ⟨ℓ1, fun τ hτ => ?_⟩
-  rcases le_or_lt 1 τ.im with h1 | h1
+  rcases le_or_gt 1 τ.im with h1 | h1
   · calc ‖F τ‖ ≤ ∑' n : ℤ, Real.exp (-Real.pi * μ n * τ.im) := hbound τ hτ
       _ ≤ ℓ1 := hmono _ h1
       _ = ℓ1 * 1 := (mul_one _).symm
