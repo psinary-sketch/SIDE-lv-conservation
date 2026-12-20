@@ -233,4 +233,98 @@ theorem C4_C5_growth (Φ : ℝ → ℂ) (h5 : C5_input Φ) (F : ℂ → ℂ)
       _ = ℓ1 * y ^ (-(1 / 2 : ℝ)) := mul_comm _ _
       _ ≤ ℓ1 * max 1 (y ^ (-(1 / 2 : ℝ))) := mul_le_mul_of_nonneg_left (le_max_right _ _) hℓ1
 
+
+/-! ## [T](2) The determination, on the premise -/
+
+/-- The bridge the kernel's own proof of `C4_modularity_at_Phi` uses: on the imaginary axis the
+theta function is the even kernel, `jacobiTheta (i t) = evenKernel 0 t`. -/
+theorem jacobiTheta_I_mul_ofReal (t : ℝ) : jacobiTheta (Complex.I * t) = (evenKernel 0 t : ℂ) := by
+  have h := evenKernel_def 0 t
+  rw [QuotientAddGroup.mk_zero] at h
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, neg_zero,
+    Complex.exp_zero, one_mul, Complex.ofReal_zero, zero_mul] at h
+  rw [jacobiTheta_eq_jacobiTheta₂, ← h]
+
+/-- A function with a nonzero limit at infinity is not integrable on the positive reals. -/
+theorem not_integrableOn_Ioi_of_tendsto {f : ℝ → ℂ} {L : ℂ} (hL : L ≠ 0)
+    (hf : Filter.Tendsto f Filter.atTop (nhds L)) : ¬ IntegrableOn f (Ioi 0) := by
+  intro hint
+  have hL' : 0 < ‖L‖ := norm_pos_iff.mpr hL
+  have hε : 0 < ‖L‖ / 2 := half_pos hL'
+  obtain ⟨T, hT⟩ := Filter.eventually_atTop.mp
+    (hf.norm.eventually (lt_mem_nhds (half_lt_self hL')))
+  have hsub : Ioi (max T 0) ⊆ Ioi 0 := Ioi_subset_Ioi (le_max_right _ _)
+  have h2 : IntegrableOn (fun _ : ℝ => ‖L‖ / 2) (Ioi (max T 0)) := by
+    refine Integrable.mono' (Integrable.norm (hint.mono_set hsub)) aestronglyMeasurable_const ?_
+    refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ (fun t ht => ?_))
+    rw [Real.norm_of_nonneg hε.le]
+    exact (hT t (le_trans (le_max_left _ _) (le_of_lt ht))).le
+  rw [integrableOn_const_iff] at h2
+  rcases h2 with h | h
+  · rw [enorm_eq_zero] at h
+    exact hε.ne' h
+  · rw [Real.volume_Ioi] at h
+    exact lt_irrefl _ h
+
+/-- The even kernel tends to `1` at infinity (from Mathlib's exponential decay of `evenKernel 0 - 1`). -/
+theorem tendsto_evenKernel_zero_atTop :
+    Filter.Tendsto (fun t : ℝ => (evenKernel 0 t : ℂ)) Filter.atTop (nhds 1) := by
+  obtain ⟨p, hp, hO⟩ := isBigO_atTop_evenKernel_sub (0 : UnitAddCircle)
+  have hexp : Filter.Tendsto (fun t : ℝ => Real.exp (-p * t)) Filter.atTop (nhds 0) := by
+    have h := Real.tendsto_exp_neg_atTop_nhds_zero.comp (Filter.tendsto_id.const_mul_atTop hp)
+    refine h.congr (fun t => ?_)
+    show Real.exp (-(p * t)) = Real.exp (-p * t)
+    rw [neg_mul]
+  have h0 := hO.trans_tendsto hexp
+  rw [if_pos rfl] at h0
+  have h1 : Filter.Tendsto (fun t : ℝ => evenKernel 0 t) Filter.atTop (nhds 1) := by
+    have h := h0.add_const 1
+    simp only [sub_add_cancel, zero_add] at h
+    exact h
+  have h2 := (Complex.continuous_ofReal.tendsto 1).comp h1
+  rw [Complex.ofReal_one] at h2
+  exact h2
+
+/-- **[T](2) THE DETERMINATION.**  On the premise `HeckeThetaUnique`, the three conditions
+`C2_halfplane_nonvanishing`, `C4_modularity` and `C5_input` of `CouplingsAtPhi.lean`, as defined there,
+determine the function: `Φ t = Phi t` for every `t > 0`.  Step 4: the premise, with the bound
+`C4_C5_growth`, gives `F = c · jacobiTheta`, so `2 Φ t + 1 = c · evenKernel 0 t`.  Step 5: if `c ≠ 1`
+then `Φ` tends to `(c - 1) / 2 ≠ 0`, so it is not integrable on the positive reals and its Mellin
+transform at `1` is `0`, against `C2_halfplane_nonvanishing` at `s = 2`.  No other hypothesis. -/
+theorem couplings_determine_Phi (hH : HeckeThetaUnique) (Φ : ℝ → ℂ)
+    (h2 : C2_halfplane_nonvanishing Φ) (h4 : C4_modularity Φ) (h5 : C5_input Φ) :
+    ∀ t : ℝ, 0 < t → Φ t = Phi t := by
+  obtain ⟨F, hF1, hF2, hF3, hF4⟩ := h4
+  obtain ⟨c, hc⟩ := hH F hF1 hF3 hF4 (C4_C5_growth Φ h5 F hF1 hF2 hF3 hF4)
+  have hK : ∀ t : ℝ, 0 < t → 2 * Φ t + 1 = c * (evenKernel 0 t : ℂ) := by
+    intro t ht
+    have him : 0 < (Complex.I * (t : ℂ)).im := by
+      rw [Complex.I_mul_im, Complex.ofReal_re]
+      exact ht
+    rw [← hF2 t ht, hc _ him, jacobiTheta_I_mul_ofReal]
+  have hc1 : c = 1 := by
+    by_contra hne
+    have hlim : Filter.Tendsto Φ Filter.atTop (nhds ((c - 1) / 2)) := by
+      have h' : Filter.Tendsto (fun t : ℝ => (c * (evenKernel 0 t : ℂ) - 1) / 2) Filter.atTop
+          (nhds ((c * 1 - 1) / 2)) :=
+        ((tendsto_const_nhds.mul tendsto_evenKernel_zero_atTop).sub tendsto_const_nhds).div_const 2
+      rw [mul_one] at h'
+      refine h'.congr' ?_
+      filter_upwards [Filter.eventually_gt_atTop 0] with t ht
+      linear_combination (-1 / 2 : ℂ) * hK t ht
+    have hnz : (c - 1) / 2 ≠ 0 := div_ne_zero (sub_ne_zero.mpr hne) two_ne_zero
+    have hmel : mellin Φ ((2 : ℂ) / 2) = 0 := by
+      rw [mellin]
+      apply integral_undef
+      intro hint
+      apply not_integrableOn_Ioi_of_tendsto hnz hlim
+      refine IntegrableOn.congr_fun hint (fun t _ => ?_) measurableSet_Ioi
+      rw [show (2 : ℂ) / 2 - 1 = 0 by norm_num, Complex.cpow_zero, one_smul]
+    exact h2 2 (by norm_num) hmel
+  intro t ht
+  have h := hK t ht
+  rw [hc1] at h
+  simp only [Phi]
+  linear_combination h / 2
+
 end SIDELvConservation
