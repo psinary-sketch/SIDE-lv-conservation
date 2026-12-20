@@ -327,4 +327,67 @@ theorem couplings_determine_Phi (hH : HeckeThetaUnique) (Φ : ℝ → ℂ)
   simp only [Phi]
   linear_combination h / 2
 
+
+/-! ## [T](4) The two controls -/
+
+/-- The four clauses of `C4_modularity` for `Phi`, witnessed by `jacobiTheta` itself (the lines of the
+kernel's proof of `C4_modularity_at_Phi`, with the witness named). -/
+theorem C4_clauses_at_theta :
+    (∀ τ : ℂ, 0 < τ.im → DifferentiableAt ℂ jacobiTheta τ) ∧
+    (∀ t : ℝ, 0 < t → jacobiTheta (Complex.I * t) = 2 * Phi t + 1) ∧
+    (∀ τ : ℂ, jacobiTheta (2 + τ) = jacobiTheta τ) ∧
+    (∀ τ : ℂ, 0 < τ.im →
+      jacobiTheta (-1 / τ) = (-Complex.I * τ) ^ (1 / 2 : ℂ) * jacobiTheta τ) := by
+  refine ⟨fun τ hτ => differentiableAt_jacobiTheta hτ, ?_, jacobiTheta_two_add, ?_⟩
+  · intro t _
+    rw [jacobiTheta_I_mul_ofReal]
+    simp only [Phi]
+    ring
+  · intro τ hτ
+    have hS := jacobiTheta_S_smul ⟨τ, hτ⟩
+    rw [UpperHalfPlane.modular_S_smul] at hS
+    simp only [UpperHalfPlane.coe_mk_subtype] at hS
+    have harg : (-1 / τ : ℂ) = (-τ)⁻¹ := by rw [neg_div, one_div, inv_neg]
+    rw [harg]
+    exact hS
+
+/-- **[T](4)(ii) THE PREMISE IS NOT EMPTY OF CASES.**  The theta function meets the four hypotheses of
+`HeckeThetaUnique`, the growth among them, by `C4_C5_growth` at `Phi` with the kernel's own discharge
+`C5_input_at_Phi`. -/
+theorem hecke_hypotheses_at_theta :
+    (∀ τ : ℂ, 0 < τ.im → DifferentiableAt ℂ jacobiTheta τ) ∧
+    (∀ τ : ℂ, jacobiTheta (2 + τ) = jacobiTheta τ) ∧
+    (∀ τ : ℂ, 0 < τ.im →
+      jacobiTheta (-1 / τ) = (-Complex.I * τ) ^ (1 / 2 : ℂ) * jacobiTheta τ) ∧
+    ∃ B : ℝ, ∀ τ : ℂ, 0 < τ.im → ‖jacobiTheta τ‖ ≤ B * max 1 (τ.im ^ (-(1 / 2 : ℝ))) := by
+  obtain ⟨h1, h2, h3, h4⟩ := C4_clauses_at_theta
+  exact ⟨h1, h3, h4, C4_C5_growth Phi C5_input_at_Phi jacobiTheta h1 h2 h3 h4⟩
+
+/-- **[T](4)(i) THE NEAREST CASE WHERE THE CONCLUSION FAILS: `C4_modularity` alone does not determine
+the function.**  `Ψ t = (2 · evenKernel 0 t - 1) / 2` meets `C4_modularity` with `F = 2 · jacobiTheta`,
+and `Ψ` differs from `Phi` at `t = 1`. -/
+theorem C4_alone_does_not_determine :
+    C4_modularity (fun t => (2 * (evenKernel 0 t : ℂ) - 1) / 2) ∧
+      ∃ t : ℝ, 0 < t ∧ (2 * (evenKernel 0 t : ℂ) - 1) / 2 ≠ Phi t := by
+  obtain ⟨h1, _, h3, h4⟩ := C4_clauses_at_theta
+  refine ⟨⟨fun τ => 2 * jacobiTheta τ, fun τ hτ => (h1 τ hτ).const_mul 2, fun t _ => ?_,
+    fun τ => ?_, fun τ hτ => ?_⟩, 1, one_pos, ?_⟩
+  · show 2 * jacobiTheta (Complex.I * t) = 2 * ((2 * (evenKernel 0 t : ℂ) - 1) / 2) + 1
+    rw [jacobiTheta_I_mul_ofReal]
+    ring
+  · show 2 * jacobiTheta (2 + τ) = 2 * jacobiTheta τ
+    rw [h3]
+  · show 2 * jacobiTheta (-1 / τ) = (-Complex.I * τ) ^ (1 / 2 : ℂ) * (2 * jacobiTheta τ)
+    rw [h4 τ hτ]
+    ring
+  · have hpos : 0 < evenKernel 0 1 := by
+      have hs := hasSum_int_evenKernel (0 : ℝ) one_pos
+      rw [QuotientAddGroup.mk_zero] at hs
+      rw [← hs.tsum_eq]
+      exact hs.summable.tsum_pos (fun n => (Real.exp_pos _).le) 0 (Real.exp_pos _)
+    simp only [Phi]
+    intro h
+    have h0 : (evenKernel 0 1 : ℂ) = 0 := by linear_combination 2 * h
+    exact hpos.ne' (by exact_mod_cast h0)
+
 end SIDELvConservation
